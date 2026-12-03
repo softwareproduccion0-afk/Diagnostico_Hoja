@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diagnóstico y Seguimiento de Variedades - Falcon Farms</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <style>
+    :root {
+      --verde: #2a8b37;
+      --verde-celda: #d9ead3;
+      --gris-header: #e6e6e6;
+      --gris-fijo: #f3f4f6;
+      --borde: #333333;
+      --texto: #111111;
+    }
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 0; background: #f2f4f3; color: var(--texto); padding: 12px; }
+    .sheet-container {
+      max-width: 1320px;
+      margin: auto;
+      background: #ffffff;
+      border: 2px solid var(--borde);
+      padding: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    /* ENCABEZADO SUPERIOR */
+    .top-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr 270px;
+      border: 1.5px solid var(--borde);
+      margin-bottom: 12px;
+    }
+    .top-left {
+      border-right: 1.5px solid var(--borde);
+      display: flex;
+      flex-direction: column;
+    }
+    .logo-box {
+      padding: 6px 8px;
+      text-align: center;
+      border-bottom: 1.5px solid var(--borde);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 82px;
+      background: #fff;
+    }
+    .logo-box svg {
+      width: 100%;
+      max-width: 245px;
+      height: 70px;
+      display: block;
+    }
+    .meta-table, .prod-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .meta-table td, .prod-table td, .prod-table th {
+      border-bottom: 1px solid var(--borde);
+      padding: 4px 6px;
+    }
+    .meta-table tr:last-child td, .prod-table tr:last-child td { border-bottom: none; }
+    .meta-table td:first-child { font-weight: bold; background: var(--gris-header); width: 90px; border-right: 1px solid var(--borde); }
+    .meta-table input, .prod-table input {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-size: 0.82rem;
+      font-weight: bold;
+      background: transparent;
+    }
+    .top-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      font-size: 1.25rem;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      border-right: 1.5px solid var(--borde);
+    }
+    .top-right { display: flex; flex-direction: column; }
+    .prod-title {
+      background: var(--gris-header);
+      font-weight: bold;
+      font-size: 0.8rem;
+      text-align: center;
+      padding: 5px;
+      border-bottom: 1.5px solid var(--borde);
+    }
+    .prod-table td:first-child {
+      font-weight: bold;
+      background: var(--gris-header);
+      width: 92px;
+      border-right: 1px solid var(--borde);
+    }
+
+    /* TABLA PRINCIPAL */
+    .table-wrap { overflow-x: auto; }
+    table.main-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+    .main-table th, .main-table td {
+      border: 1px solid var(--borde);
+      padding: 5px 6px;
+      vertical-align: middle;
+    }
+    .main-table th {
+      background: var(--gris-header);
+      font-weight: bold;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .cell-proceso {
+      font-weight: bold;
+      text-align: center;
+      background: #f9f9f9;
+      width: 110px;
+    }
+    .cell-objetivo {
+      text-align: center;
+      font-weight: bold;
+      width: 115px;
+      height: 100%;
+      padding: 4px !important;
+      background: #ffffff;
+    }
+    .textarea-objetivo {
+      width: 100%;
+      height: 100%;
+      min-height: 90px;
+      resize: vertical;
+      border: 1px solid #c5ccd3;
+      border-radius: 3px;
+      padding: 5px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      text-align: center;
+      background: #fff;
+    }
+    .cell-item {
+      font-weight: bold;
+      text-align: center;
+      background: #fcfcfc;
+      width: 140px;
+    }
+    .row-verde td.param-cell {
+      background: var(--verde-celda);
+    }
+    .cell-meta {
+      text-align: center;
+      font-weight: bold;
+      width: 115px;
+      background: var(--gris-fijo);
+    }
+    .cell-input {
+      width: 120px;
+      padding: 3px 5px !important;
+    }
+    .cell-cumple {
+      width: 120px;
+      padding: 3px 5px !important;
+      text-align: center;
+    }
+    .input-txt, .select-cumple {
+      width: 100%;
+      padding: 4px 5px;
+      font-size: 0.78rem;
+      border: 1px solid #999;
+      border-radius: 3px;
+      background: #fff;
+    }
+    .select-cumple {
+      background: #f4fbf5;
+      border-color: var(--verde);
+      font-weight: bold;
+    }
+
+    /* BOTONES */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      justify-content: flex-end;
+    }
+    button {
+      padding: 9px 15px;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .btn-save { background: var(--verde); color: #fff; }
+    .btn-excel { background: #1d6f42; color: #fff; }
+    .btn-reset { background: #e0e0e0; color: #111; }
+    #statusMsg { margin-top: 8px; font-weight: bold; font-size: 0.88rem; text-align: right; }
+
+    @media (max-width: 780px) {
+      .top-grid { grid-template-columns: 1fr; }
+      .top-left, .top-center { border-right: none; border-bottom: 1.5px solid var(--borde); }
+    }
+  </style>
+</head>
+<body>
+<div class="sheet-container">
+  <!-- ENCABEZADO SUPERIOR -->
+  <div class="top-grid">
+    <div class="top-left">
+      <div class="logo-box" aria-label="Falcon Farms">
+        <svg viewBox="0 0 620 195" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FALCON FARMS flower growers and distributors">
+          <!-- Copa floral roja superior (3 lóbulos unidos en la base) -->
+          <path d="M276 39
+                   C278 21, 294 12, 304 19
+                   C307 10, 313 10, 316 19
+                   C326 12, 342 21, 344 39
+                   C331 35, 318 39, 310 51
+                   C302 39, 289 35, 276 39 Z" fill="#d32f2f"/>
+
+          <!-- Lóbulo verde izquierdo -->
+          <path d="M302 55
+                   C291 44, 271 45, 261 59
+                   C252 72, 254 91, 266 99
+                   C273 103, 281 102, 286 98
+                   C277 89, 276 74, 285 64
+                   C291 58, 298 56, 302 55 Z" fill="#359b3b"/>
+
+          <!-- Lóbulo verde derecho -->
+          <path d="M318 55
+                   C329 44, 349 45, 359 59
+                   C368 72, 366 91, 354 99
+                   C347 103, 339 102, 334 98
+                   C343 89, 344 74, 335 64
+                   C329 58, 322 56, 318 55 Z" fill="#359b3b"/>
+
+          <!-- Tallo izquierdo y línea verde inferior -->
+          <path d="M303 65
+                   C297 76, 298 96, 298 124
+                   C298 134, 292 140, 282 140
+                   L8 140
+                   C5 140, 4 142, 4 144
+                   C4 146, 5 147, 8 147
+                   L286 147
+                   C299 147, 305 140, 305 126
+                   C305 98, 304 78, 303 65 Z" fill="#359b3b"/>
+
+          <!-- Tallo derecho y línea verde inferior -->
+          <path d="M317 65
+                   C323 76, 322 96, 322 124
+                   C322 134, 328 140, 338 140
+                   L612 140
+                   C615 140, 616 142, 616 144
+                   C616 146, 615 147, 612 147
+                   L334 147
+                   C321 147, 315 140, 315 126
+                   C315 98, 316 78, 317 65 Z" fill="#359b3b"/>
+
+          <!-- FALCON y FARMS -->
+          <text x="6" y="131" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="400" fill="#1c1c1c" letter-spacing="1.5">FALCON</text>
+          <text x="366" y="131" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="400" fill="#1c1c1c" letter-spacing="1.5">FARMS</text>
+
+          <!-- Subtítulo limpio -->
+          <text x="310" y="182" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="35" font-weight="400" fill="#1c1c1c">flower growers and distributors</text>
+        </svg>
+      </div>
+      <table class="meta-table">
+        <tr><td>SEMANA:</td><td><input type="text" id="semana" placeholder="Ej. 49"></td></tr>
+        <tr><td>BLOQUE:</td><td><input type="text" id="bloque" placeholder="Ej. B12"></td></tr>
+        <tr><td>VARIEDAD:</td><td><input type="text" id="variedad" placeholder="Escribir variedad"></td></tr>
+      </table>
+    </div>
+
+    <div class="top-center">
+      DIAGNÓSTICO Y SEGUIMIENTO DE VARIEDADES
+    </div>
+
+    <div class="top-right">
+      <div class="prod-title">PRODUCTIVIDAD</div>
+      <table class="prod-table">
+        <tr><td>META:</td><td><input type="text" id="prodMeta" placeholder="Escribir meta"></td></tr>
+        <tr><td>ACTUAL:</td><td><input type="text" id="prodActual" placeholder="Escribir actual"></td></tr>
+        <tr><td>No. CAMAS:</td><td><input type="number" id="numCamas" placeholder="0"></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- TABLA CON EL ORDEN:
+       PROCESO | OBJETIVO | ACTUAL | ÍTEM | PARÁMETROS | CUMPLE | ACTUAL | META -->
+  <div class="table-wrap">
+    <table class="main-table">
+      <thead>
+        <tr>
+          <th>PROCESO</th>
+          <th>OBJETIVO</th>
+          <th>ACTUAL</th>
+          <th>ÍTEM</th>
+          <th>PARÁMETROS</th>
+          <th>CUMPLE</th>
+          <th>ACTUAL</th>
+          <th>META</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyPrincipal"></tbody>
+    </table>
+  </div>
+
+  <div class="actions">
+    <button class="btn-reset" onclick="limpiarForm()">Limpiar</button>
+    <button class="btn-excel" onclick="exportarExcel()">Exportar Excel (.xlsx)</button>
+    <button class="btn-save" onclick="guardarAppsScript()">Guardar en Sheets</button>
+  </div>
+  <div id="statusMsg"></div>
+</div>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxp6ifTt-QnCkxCxJ44b68bslN7G6xMRgArKhKJmLG3ljLz1ziBIBVbzpViESnQUZ-zlg/exec";
+
+const FILAS = [
+  // --- MIPE ---
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "RAÍCES", param: "NEMÁTODOS Meloidogyne hapla (individuos/100 gr de suelo)", verde: false, meta: "<80 ind/100g" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "RAÍCES", param: "NEMÁTODOS Pratylenchus sp. (individuos/100 gr de suelo)", verde: false, meta: "<30 ind/100g" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "RAÍCES", param: "SINFÍLIDOS Y/O COLEMBOLOS", verde: false, meta: "" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "RAÍCES", param: "MUERTE DESCENDENTE (BASALES MUERTOS/PLANTA)", verde: false, meta: "<10%" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "RAÍCES", param: "SACADO PALO SECO (cantidad de veces de retiro en el último semestre)", verde: false, meta: "4 VUELTAS AL AÑO" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "RAÍCES", param: "SEVERIDAD DE COCHINILLA", verde: false, meta: "" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "PORTADORES Y ZONA DE PRODUCCIÓN", param: "M. VELLOSO (% de incidencia último ciclo de producción)", verde: false, meta: "<5%" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "PORTADORES Y ZONA DE PRODUCCIÓN", param: "AGROBACTERIUM (% de incidencia actual)", verde: false, meta: "<10%" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "PORTADORES Y ZONA DE PRODUCCIÓN", param: "POLVOSO (% de incidencia último ciclo de producción)", verde: false, meta: "<5%" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "PORTADORES Y ZONA DE PRODUCCIÓN", param: "ÁCAROS (% de incidencia último ciclo de producción)", verde: false, meta: "<20%" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "PORTADORES Y ZONA DE PRODUCCIÓN", param: "BOTRYTIS BZC (% de incidencia actual)", verde: false, meta: "<3%" },
+  { proceso: "MIPE", objetivo: "", actualObj: "", item: "PARÁMETRO", param: "PLAGAS DE SUELO", verde: false, meta: "100% Variedad < Umbral" },
+
+  // --- MIRFE ---
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "ESTADO DE SUBLIMACIÓN", verde: true, meta: "" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "ESTADO DE VENTILACIÓN FORZADA (Ventiladores eléctricos giratorios)", verde: true, meta: "" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "RAÍCES CON PELOS ABSORBENTES (escasas, normales, abundantes)", verde: true, meta: "100%" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "% DE TAPONAMIENTO LÍNEAS DE RIEGO", verde: false, meta: "0%" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "LAVADO DE MANGUERAS DE RIEGO EN LA VARIEDAD", verde: false, meta: "" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "% COEFICIENTE DE UNIFORMIDAD", verde: false, meta: "100%" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "COMPACTACIÓN (No está compactado, hay compactación y está muy compactado)", verde: true, meta: "100%" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "ANTIGÜEDAD DE LÍNEAS DE RIEGO (años)", verde: false, meta: "" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "NIVEL DE SUSTRATO EN LA CAMA", verde: true, meta: "100%" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "ESTRATIFICACIÓN DEL SUSTRATO (Degradación)", verde: true, meta: "100%" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "NIVELES DE CE EN SUSTRATO (escurrido) Y DRENAJE", verde: false, meta: "" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "RAÍCES", param: "NIVELES DE pH EN SUSTRATO (escurrido) Y DRENAJE", verde: false, meta: "" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "PORTADORES Y ZONA DE PRODUCCIÓN", param: "NIVEL DEL CALCIO", verde: false, meta: "" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "PORTADORES Y ZONA DE PRODUCCIÓN", param: "LONGITUD 40´S", verde: false, meta: "< 20%" },
+  { proceso: "MIRFE", objetivo: "", actualObj: "", item: "PARÁMETRO", param: "LONGITUD DE TALLOS", verde: false, meta: "> 60 cm" },
+
+  // --- METEORO ---
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "PORTADORES", param: "CANTIDAD DE PLANTAS EN LA CAMA (según último censo)", verde: false, meta: "" },
+  { proceso: "METEORO", objetivo: "", actualObj: ">3", item: "PORTADORES", param: "BASALES POR PLANTA", verde: false, meta: "CALIBRE >4" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "PORTADORES", param: "PINCH EFECTIVO DE BASALES (según instrucción de manejo y oportunidad)", verde: false, meta: "DUPLICACION > 50%" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "PORTADORES", param: "DUPLICACIÓN DE BASALES", verde: false, meta: "" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "PORTADORES", param: "DESPEJE DE CORONAS (no están tapadas)", verde: true, meta: "" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "ZONA DE PRODUCCIÓN", param: "NÚMERO DE PUNTAS EFECTIVAS", verde: false, meta: "" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "ZONA DE PRODUCCIÓN", param: "FOLLAJE EN ZONA DE CORTE (IAF)", verde: true, meta: "<4" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "ZONA DE PRODUCCIÓN", param: "% DE PORTADORES CAL. 2, 3, 4 Y 5 O MÁS", verde: false, meta: "1,2 - 1,4" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "ZONA DE PRODUCCIÓN", param: "% CIEGOS ÚLTIMA TEMPORADA", verde: false, meta: "" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "ZONA DE PRODUCCIÓN", param: "% NACIONAL (% actual)", verde: false, meta: "< 7%" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "PERSONAS", param: "% PRESENTISMO (de las personas que manejan la variedad)", verde: false, meta: "" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "PERSONAS", param: "% PERSONAS CAPACITADAS EN METEORO", verde: false, meta: "100%" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "PERSONAS", param: "CONOCIMIENTOS EN FACTORES DE PRODUCTIVIDAD", verde: false, meta: "100%" },
+  { proceso: "METEORO", objetivo: "", actualObj: "", item: "PARÁMETRO", param: "CUMPLIMIENTO DE LABORES", verde: false, meta: "100%" },
+
+  // --- MANTENIMIENTO ---
+  { proceso: "MANTENIMIENTO", objetivo: "", actualObj: "", item: "ZONA DE PRODUCCIÓN", param: "TUTORAJE", verde: true, meta: "100%" },
+  { proceso: "MANTENIMIENTO", objetivo: "", actualObj: "", item: "ZONA DE PRODUCCIÓN", param: "ESTADO DEL PLÁSTICO", verde: true, meta: "100%" },
+  { proceso: "MANTENIMIENTO", objetivo: "", actualObj: "", item: "ZONA DE PRODUCCIÓN", param: "ESTADO DE INFRAESTRUCTURA DE CAMAS", verde: true, meta: "100%" },
+
+  // --- PRONOSTICOS ---
+  { proceso: "PRONOSTICOS", objetivo: "", actualObj: "", item: "PARÁMETRO", param: "PROGRAMACIONES", verde: false, meta: "100%" },
+  { proceso: "PRONOSTICOS", objetivo: "", actualObj: "", item: "PARÁMETRO", param: "PROYECCION", verde: false, meta: "100%" },
+
+  // --- GH ---
+  { proceso: "GH", objetivo: "", actualObj: "", item: "PARÁMETRO", param: "PRESENTISMO", verde: false, meta: "95%" },
+  { proceso: "GH", objetivo: "", actualObj: "", item: "PARÁMETRO", param: "AUSENTISMO", verde: false, meta: "5%" },
+  { proceso: "GH", objetivo: "", actualObj: "", item: "PARÁMETRO", param: "ROTACION", verde: false, meta: "4%" }
+];
+
+function renderTabla() {
+  const tbody = document.getElementById("tbodyPrincipal");
+  tbody.innerHTML = "";
+
+  const procSpans = new Array(FILAS.length).fill(0);
+  const itemSpans = new Array(FILAS.length).fill(0);
+  const procIndexMap = {};
+
+  for (let i = 0; i < FILAS.length; i++) {
+    if (i === 0 || FILAS[i].proceso !== FILAS[i - 1].proceso) {
+      let c = 1;
+      while (i + c < FILAS.length && FILAS[i + c].proceso === FILAS[i].proceso) c++;
+      procSpans[i] = c;
+      procIndexMap[FILAS[i].proceso] = i;
+    }
+    if (i === 0 || FILAS[i].proceso !== FILAS[i - 1].proceso || FILAS[i].item !== FILAS[i - 1].item) {
+      let c = 1;
+      while (i + c < FILAS.length && FILAS[i + c].proceso === FILAS[i].proceso && FILAS[i + c].item === FILAS[i].item) c++;
+      itemSpans[i] = c;
+    }
+  }
+
+  FILAS.forEach((f, idx) => {
+    const tr = document.createElement("tr");
+    if (f.verde) tr.className = "row-verde";
+
+    let html = "";
+    if (procSpans[idx] > 0) {
+      html += `<td class="cell-proceso" rowspan="${procSpans[idx]}">${f.proceso}</td>`;
+      html += `<td class="cell-objetivo" rowspan="${procSpans[idx]}"><textarea id="obj_${idx}" class="textarea-objetivo" placeholder="Escribir...">${f.objetivo || ""}</textarea></td>`;
+      html += `<td class="cell-objetivo" rowspan="${procSpans[idx]}"><textarea id="act1_${idx}" class="textarea-objetivo" placeholder="Escribir...">${f.actualObj || ""}</textarea></td>`;
+    }
+
+    if (itemSpans[idx] > 0) {
+      html += `<td class="cell-item" rowspan="${itemSpans[idx]}">${f.item}</td>`;
+    }
+
+    html += `<td class="param-cell">${f.param}</td>`;
+
+    if (f.verde) {
+      html += `<td class="cell-cumple"><select id="cumple_${idx}" class="select-cumple"><option value="">--</option><option value="Cumple">Cumple</option><option value="No cumple">No cumple</option></select></td>`;
+    } else {
+      html += `<td class="cell-cumple"><input type="text" id="cumple_${idx}" class="input-txt" placeholder="Escribir..."></td>`;
+    }
+
+    html += `<td class="cell-input"><input type="text" id="act2_${idx}" class="input-txt" placeholder="Escribir..."></td>`;
+    html += `<td class="cell-meta">${f.meta || ""}</td>`;
+
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+
+  window.__procIndexMap = procIndexMap;
+}
+
+renderTabla();
+
+function obtenerFilasCompletas() {
+  const procMap = window.__procIndexMap || {};
+  return FILAS.map((f, idx) => {
+    const firstIdx = procMap[f.proceso];
+    const objEl = document.getElementById(`obj_${firstIdx}`);
+    const act1El = document.getElementById(`act1_${firstIdx}`);
+    const act2El = document.getElementById(`act2_${idx}`);
+    const cumpleEl = document.getElementById(`cumple_${idx}`);
+    return {
+      PROCESO: f.proceso,
+      OBJETIVO: objEl ? objEl.value.trim() : "",
+      ACTUAL_1: act1El ? act1El.value.trim() : "",
+      ITEM: f.item,
+      PARAMETROS: f.param,
+      CUMPLE: cumpleEl ? cumpleEl.value.trim() : "",
+      ACTUAL_2: act2El ? act2El.value.trim() : "",
+      META: f.meta,
+      VERDE: f.verde
+    };
+  });
+}
+
+function obtenerDatos() {
+  return {
+    semana: document.getElementById("semana").value.trim(),
+    bloque: document.getElementById("bloque").value.trim(),
+    variedad: document.getElementById("variedad").value.trim(),
+    prodMeta: document.getElementById("prodMeta").value.trim(),
+    prodActual: document.getElementById("prodActual").value.trim(),
+    numCamas: document.getElementById("numCamas").value.trim(),
+    filas: obtenerFilasCompletas()
+  };
+}
+
+async function guardarAppsScript() {
+  const msg = document.getElementById("statusMsg");
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === "TU_URL_DE_APPS_SCRIPT" || !APPS_SCRIPT_URL.startsWith("https://script.google.com/")) {
+    msg.style.color = "#c62828";
+    msg.textContent = "Revisa que APPS_SCRIPT_URL tenga tu enlace https://script.google.com/.../exec";
+    return;
+  }
+  msg.style.color = "#333";
+  msg.textContent = "Guardando en Google Sheets...";
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(obtenerDatos())
+    });
+    msg.style.color = "#2a8b37";
+    msg.textContent = "Guardado en la misma hoja de Google Sheets.";
+  } catch (err) {
+    msg.style.color = "#c62828";
+    msg.textContent = "Error al guardar: " + err.message;
+  }
+}
+
+function exportarExcel() {
+  const data = obtenerDatos();
+  const wb = XLSX.utils.book_new();
+
+  const headers = [
+    "SEMANA", "BLOQUE", "VARIEDAD", "PROCESO", "OBJETIVO",
+    "ACTUAL", "ITEM", "PARAMETROS", "CUMPLE", "ACTUAL", "META"
+  ];
+
+  const filasSueltas = data.filas.map(r => [
+    data.semana || "",
+    data.bloque || "",
+    data.variedad || "",
+    r.PROCESO || "",
+    r.OBJETIVO || "",
+    r.ACTUAL_1 || "",
+    r.ITEM || "",
+    r.PARAMETROS || "",
+    r.CUMPLE || "",
+    r.ACTUAL_2 || "",
+    r.META || ""
+  ]);
+
+  const ws1 = XLSX.utils.aoa_to_sheet([headers, ...filasSueltas]);
+  ws1["!cols"] = [
+    { wch: 11 }, { wch: 11 }, { wch: 15 }, { wch: 15 }, { wch: 14 },
+    { wch: 14 }, { wch: 24 }, { wch: 52 }, { wch: 12 }, { wch: 13 }, { wch: 24 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws1, "Diagnostico_Variedades");
+
+  const ws2 = XLSX.utils.json_to_sheet([{
+    SEMANA: data.semana,
+    BLOQUE: data.bloque,
+    VARIEDAD: data.variedad,
+    PRODUCTIVIDAD_META: data.prodMeta,
+    PRODUCTIVIDAD_ACTUAL: data.prodActual,
+    NO_CAMAS: data.numCamas
+  }]);
+  ws2["!cols"] = [
+    { wch: 14 }, { wch: 14 }, { wch: 22 },
+    { wch: 22 }, { wch: 22 }, { wch: 14 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws2, "Resumen_Productividad");
+
+  XLSX.writeFile(wb, `Diagnostico_${data.variedad || "Variedad"}_Sem${data.semana || "X"}.xlsx`);
+}
+
+function limpiarForm() {
+  document.querySelectorAll(".meta-table input, .prod-table input, .textarea-objetivo").forEach(el => el.value = "");
+  FILAS.forEach((f, idx) => {
+    const a2 = document.getElementById(`act2_${idx}`);
+    if (a2) a2.value = "";
+    const c = document.getElementById(`cumple_${idx}`);
+    if (c) c.value = "";
+  });
+  document.getElementById("statusMsg").textContent = "";
+}
+</script>
+</body>
+</html>
